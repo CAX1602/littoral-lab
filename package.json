@@ -1,0 +1,17 @@
+{
+  "name": "littoral-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Combined land and sea warfare sandbox: tank formations and multi-carrier air strikes on Gerstner ocean",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/terrain-math-qa.mjs && node test/fleet-tank-smoke.mjs && node test/fleet-carrier-smoke.mjs && node test/sim-battle.mjs && npm run build && node test/qa.mjs && node test/mobile-touch-qa.mjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>陆海联合战场 · 多航母与装甲集群实验场</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <canvas id="sceneCanvas"></canvas>
+  <div id="labelsLayer" aria-hidden="true"></div>
+  <div id="jetReticle" class="jet-reticle hidden" aria-hidden="true"><div class="ret-circle"></div><div class="ret-h"></div><div class="ret-v"></div></div>
+  <div id="freeHintBar" class="free-hint-bar hidden">自由镜头：拖动画面转向 · <b>WASD</b> 移动 · <b>E/空格</b> 升 · <b>Q</b> 降 · <b>滚轮</b> 前后推进 · <b>Shift</b> 加速 · 左键点选单位 · <b>F</b> 返回上一视角</div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <header id="topbar">
+    <div class="brand"><span class="brand-mark">⚓</span><span class="brand-name">陆海联合战场</span><span class="brand-sub">滨海攻势</span></div>
+    <nav class="mode-bar" aria-label="视角模式">
+      <button type="button" data-cam="command" class="active">战略指挥</button>
+      <button type="button" data-cam="tank">坦克驾驶</button>
+      <button type="button" data-cam="jet">舰载机驾驶</button>
+      <button type="button" data-cam="fleet">舰队跟拍</button>
+      <button type="button" data-cam="free">自由镜头</button>
+    </nav>
+    <div class="top-actions">
+      <button type="button" id="btnSound" data-action="sound">音效 关</button>
+      <button type="button" id="btnPhoto" data-action="photo">拍照</button>
+      <button type="button" id="btnClean" data-action="clean">纯净</button>
+      <button type="button" id="btnMobileCam" data-action="mobileCam" class="mobile-only">视角</button>
+      <button type="button" id="btnPanelToggle" data-action="panel" class="mobile-only">面板</button>
+    </div>
+  </header>
+
+  <div id="modeHint" class="mode-hint hidden">
+    <span id="modeHintText">点击地图选择目标</span>
+    <button type="button" data-action="cancelArm">取消</button>
+  </div>
+
+  <aside id="leftPanel" class="panel left-panel" aria-label="指挥控制面板">
+    <section class="sec" id="secCommand">
+      <h2>战术指挥</h2>
+      <div id="selInfo" class="info-box">左键点选蓝军坦克；右键陆地机动、右键敌军空袭、右键海面航母转进。</div>
+      <button type="button" id="btnStrike" data-action="strike" class="btn primary big">⚡ 呼叫舰载机空袭 (B)</button>
+      <div class="label-line">空袭编队规模</div>
+      <div class="seg-row">
+        <button type="button" data-strike-size="2">2 机</button>
+        <button type="button" data-strike-size="4" class="active">4 机</button>
+        <button type="button" data-strike-size="6">6 机</button>
+      </div>
+      <div class="grid-2 mt6">
+        <button type="button" class="btn" data-action="armStrike">点选目标空袭</button>
+        <button type="button" class="btn" data-action="armMove">地面机动令 (M)</button>
+        <button type="button" class="btn" data-action="selectAllBlue">全选蓝军坦克</button>
+        <button type="button" class="btn" data-action="reinforceBlue">增援 2 辆坦克</button>
+        <button type="button" class="btn" data-action="armFleetMove">舰队转进锚点</button>
+        <button type="button" class="btn" data-action="fleetPatrol">恢复编队巡航</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="toggleAI" checked><span>红蓝自主交战</span></label>
+      <label class="toggle"><input type="checkbox" id="toggleBlueAA" checked><span>蓝军防空导弹与舰载近防炮</span></label>
+      <label class="toggle"><input type="checkbox" id="toggleRedRaids" checked><span>红军战机定期来袭</span></label>
+      <label class="toggle"><input type="checkbox" id="toggleReinforce" checked><span>双方自动增援补员</span></label>
+      <label class="toggle"><input type="checkbox" id="toggleAutoReturn" checked><span>舰载机完成任务自动返航</span></label>
+      <label class="toggle"><input type="checkbox" id="toggleHp" checked><span>显示单位名称与血条</span></label>
+    </section>
+
+    <section class="sec" id="tankSection">
+      <h2>坦克驾驶</h2>
+      <div class="card-mini">
+        <div class="row"><strong id="tankCode">未接管</strong><span id="tankKills" class="tag">击毁 0</span></div>
+        <div class="hp-track"><div id="tankHpBar" class="hp-fill" style="width:100%"></div></div>
+        <div id="tankStatus" class="muted">点「坦克驾驶」或蓝军坦克卡片接管</div>
+      </div>
+      <div class="grid-2 mt6">
+        <button type="button" class="btn" data-action="nextTank">切换坦克 (Tab)</button>
+        <button type="button" class="btn" id="btnGunner" data-action="gunnerView">炮手瞄准镜</button>
+      </div>
+      <button type="button" id="btnFireCannon" data-action="fireCannon" class="btn danger big mt6">开炮 (空格 / 左键)</button>
+      <label class="toggle"><input type="checkbox" id="toggleAutoAim" checked><span>未指向目标时自动锁定最近敌军</span></label>
+      <p class="hint">W/S 前进后退 · A/D 转向 · 鼠标指向地面炮塔跟随 · 左键或空格开炮 · 右键拖动环视车身</p>
+    </section>
+
+    <section class="sec" id="jetSection">
+      <h2>舰载机驾驶</h2>
+      <div class="card-mini">
+        <div class="row"><strong id="jetCode">未接管</strong><span id="jetState" class="tag air">待机</span></div>
+        <div id="jetTelem" class="muted">速度 — · 高度 — · 弹药 AGM</div>
+      </div>
+      <label class="slider-row"><span>油门</span><input type="range" id="sliderThrottle" min="0" max="100" step="1" value="58"><output id="outThrottle">58%</output></label>
+      <div class="grid-2 mt6">
+        <button type="button" class="btn" data-action="takeJet">接管在空战机</button>
+        <button type="button" class="btn" data-action="launchPlayerJet">弹射新机驾驶</button>
+        <button type="button" class="btn" data-action="returnJet">返航自动着舰</button>
+        <button type="button" class="btn" id="btnGear" data-action="gear">收放起落架 (G)</button>
+      </div>
+      <button type="button" id="btnFireMissile" data-action="fireMissile" class="btn danger big mt6">发射空地导弹 (空格)</button>
+      <p class="hint">W/↑ 爬升 · S/↓ 俯冲 · A/D 滚转转向 · Shift/Ctrl 油门 · 空格朝准星地面发射空地导弹 · Tab 换机</p>
+    </section>
+
+    <section class="sec">
+      <h2>舰队与海况</h2>
+      <div class="label-line">旗舰 / 跟随航母</div>
+      <div class="seg-row">
+        <button type="button" data-flagship="CV-19" class="active">19 沧岳</button>
+        <button type="button" data-flagship="CV-21">21 远岳</button>
+        <button type="button" data-flagship="CV-23">23 镇岳</button>
+      </div>
+      <label class="slider-row mt6"><span>编队航速</span><input type="range" id="sliderFleetKn" min="0" max="26" step="0.5" value="14"><output id="outFleetKn">14 kn</output></label>
+      <div class="label-line">海况预设</div>
+      <div class="grid-4">
+        <button type="button" class="btn sm" data-preset="mirror">镜面</button>
+        <button type="button" class="btn sm active" data-preset="breeze">碧海</button>
+        <button type="button" class="btn sm" data-preset="swell">涌浪</button>
+        <button type="button" class="btn sm" data-preset="storm">风暴</button>
+      </div>
+      <div class="label-line">光照氛围</div>
+      <div class="grid-4">
+        <button type="button" class="btn sm active" data-light="noon">正午</button>
+        <button type="button" class="btn sm" data-light="dusk">黄昏</button>
+        <button type="button" class="btn sm" data-light="night">月夜</button>
+        <button type="button" class="btn sm" data-light="storm">雷雨</button>
+      </div>
+      <div class="label-line">海水色调</div>
+      <div class="grid-4">
+        <button type="button" class="btn sm active" data-water="azure">碧海</button>
+        <button type="button" class="btn sm" data-water="deep">深洋</button>
+        <button type="button" class="btn sm" data-water="lagoon">礁湖</button>
+        <button type="button" class="btn sm" data-water="polar">极地</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h2>工程与观察</h2>
+      <div class="grid-2">
+        <button type="button" class="btn" id="btnWaveWire" data-action="waveWire">海浪线框</button>
+        <button type="button" class="btn" id="btnLandWire" data-action="landWire">地形线框</button>
+        <button type="button" class="btn" id="btnReset" data-action="reset">重置战场</button>
+        <button type="button" class="btn" data-action="clean">纯净视图 (H)</button>
+      </div>
+    </section>
+  </aside>
+
+  <aside id="rightPanel" class="panel right-panel" aria-label="战场态势面板">
+    <h2>战场态势</h2>
+    <div class="score-grid">
+      <div>蓝军坦克<strong id="scBlue">16</strong></div>
+      <div>红军坦克<strong id="scRed">20</strong></div>
+      <div>空袭击毁<strong id="scAirKills">0</strong></div>
+      <div>出动架次<strong id="scSorties">0</strong></div>
+      <div>在空战机<strong id="scAirborne">0</strong></div>
+      <div>回收着舰<strong id="scLandings">0</strong></div>
+      <div>红方损失<strong id="scRedLost" class="red-num">0</strong></div>
+      <div>蓝方损失<strong id="scBlueLost" class="blue-num">0</strong></div>
+    </div>
+    <div id="fleetStatus" class="muted small mt6">编队：巡航 · 14.0 kn</div>
+    <div id="airDefStatus" class="muted small mt6">蓝军防空：击落敌机 0 · 拦截弹药 0</div>
+    <h2 class="mt8">战术雷达</h2>
+    <canvas id="minimap" width="272" height="230"></canvas>
+    <div class="hint">左键点雷达跳转指挥镜头 · 右键点雷达下令</div>
+    <h2 class="mt8">作战动态</h2>
+    <div id="battleLog" class="battle-log"></div>
+  </aside>
+
+  <div id="touchBar" class="touch-bar">
+    <button type="button" id="tbPrimary" data-action="tbPrimary" class="touch-primary">空袭</button>
+    <button type="button" id="tbSecondary" data-action="tbSecondary">全选</button>
+  </div>
+
+  <button type="button" id="cleanExit" data-action="clean" class="clean-exit hidden">退出纯净视图 (H / Esc)</button>
+
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>
